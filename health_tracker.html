@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Tracker</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f7fb;
+    color: #172033;
+  }
+  .wrap { max-width: 1000px; margin: auto; padding: 28px 18px 50px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 30px; }
+  .sub { color: #667085; margin-top: 6px; }
+  .grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 16px; margin-bottom: 18px;
+  }
+  .card {
+    background: white; border-radius: 16px; padding: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,.06);
+  }
+  .stat { font-size: 30px; font-weight: 700; margin-top: 8px; }
+  .label { color: #667085; font-size: 14px; }
+  form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input {
+    width: 100%; padding: 11px 12px; border: 1px solid #d0d5dd;
+    border-radius: 10px; font-size: 15px;
+  }
+  button {
+    border: 0; border-radius: 10px; padding: 12px 16px;
+    cursor: pointer; font-weight: 700;
+  }
+  .primary { background: #2563eb; color: white; }
+  .danger { background: #fee2e2; color: #b91c1c; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #eaecf0; }
+  th { color: #667085; font-size: 13px; }
+  .empty { text-align: center; color: #667085; padding: 28px; }
+  .actions { text-align: right; }
+  @media (max-width: 700px) {
+    .grid, form { grid-template-columns: 1fr; }
+    header { align-items: flex-start; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Health Tracker</h1>
+      <div class="sub">Track your daily steps and calories burned.</div>
+    </div>
+    <button class="danger" id="clearAll">Clear All Data</button>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Total Steps</div>
+      <div class="stat" id="totalSteps">0</div>
+    </div>
+    <div class="card">
+      <div class="label">Total Calories Burned</div>
+      <div class="stat" id="totalCalories">0</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px">
+    <h2>Add Daily Entry</h2>
+    <form id="entryForm">
+      <div>
+        <label for="date">Date</label>
+        <input id="date" type="date" required>
+      </div>
+      <div>
+        <label for="steps">Steps</label>
+        <input id="steps" type="number" min="0" step="1" placeholder="e.g. 6500" required>
+      </div>
+      <div>
+        <label for="calories">Calories Burned</label>
+        <input id="calories" type="number" min="0" step="1" placeholder="e.g. 300" required>
+      </div>
+      <button class="primary" type="submit">Save Entry</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Steps</th><th>Calories Burned</th><th class="actions">Action</th></tr>
+        </thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "healthTrackerEntries";
+const dateInput = document.getElementById("date");
+const form = document.getElementById("entryForm");
+const history = document.getElementById("history");
+
+dateInput.value = new Date().toISOString().slice(0,10);
+
+function getEntries() {
+  return JSON.parse(localStorage.getItem(KEY) || "[]");
+}
+function saveEntries(entries) {
+  localStorage.setItem(KEY, JSON.stringify(entries));
+}
+function formatNumber(n) {
+  return Number(n).toLocaleString();
+}
+function render() {
+  const entries = getEntries().sort((a,b) => b.date.localeCompare(a.date));
+  document.getElementById("totalSteps").textContent =
+    formatNumber(entries.reduce((sum,e) => sum + Number(e.steps), 0));
+  document.getElementById("totalCalories").textContent =
+    formatNumber(entries.reduce((sum,e) => sum + Number(e.calories), 0));
+
+  if (!entries.length) {
+    history.innerHTML = '<tr><td colspan="4" class="empty">No entries yet.</td></tr>';
+    return;
+  }
+
+  history.innerHTML = entries.map((e, i) => `
+    <tr>
+      <td>${e.date}</td>
+      <td>${formatNumber(e.steps)}</td>
+      <td>${formatNumber(e.calories)}</td>
+      <td class="actions"><button class="danger" onclick="removeEntry('${e.date}')">Delete</button></td>
+    </tr>
+  `).join("");
+}
+function removeEntry(date) {
+  saveEntries(getEntries().filter(e => e.date !== date));
+  render();
+}
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const entry = {
+    date: dateInput.value,
+    steps: Number(document.getElementById("steps").value),
+    calories: Number(document.getElementById("calories").value)
+  };
+  const entries = getEntries().filter(x => x.date !== entry.date);
+  entries.push(entry);
+  saveEntries(entries);
+  form.reset();
+  dateInput.value = new Date().toISOString().slice(0,10);
+  render();
+});
+document.getElementById("clearAll").addEventListener("click", () => {
+  if (confirm("Delete all saved entries?")) {
+    localStorage.removeItem(KEY);
+    render();
+  }
+});
+render();
+</script>
+</body>
+</html>
