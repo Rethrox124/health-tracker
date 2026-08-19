@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Health Tracker</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+
+    header {
+      background: #2563eb;
+      color: white;
+      text-align: center;
+      padding: 25px 15px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 32px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 25px auto;
+      padding: 0 15px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-top: 15px;
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    .blue-btn {
+      background: #2563eb;
+      color: white;
+      width: 100%;
+    }
+
+    .green-btn {
+      background: #16a34a;
+      color: white;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat {
+      background: #eff6ff;
+      padding: 18px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 25px;
+      font-weight: bold;
+      color: #2563eb;
+    }
+
+    .goal {
+      margin-top: 18px;
+    }
+
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
+
+    .progress-background {
+      height: 20px;
+      background: #e2e8f0;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #2563eb;
+      border-radius: 20px;
+      transition: width 0.5s;
+    }
+
+    .goal-complete {
+      color: #16a34a;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+
+    .entry {
+      background: #f8fafc;
+      border-left: 4px solid #2563eb;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 6px;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+      color: white;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+
+    #gameSection {
+      display: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      max-width: 600px;
+      height: 300px;
+      margin: 15px auto;
+      background: #dbeafe;
+      border-radius: 12px;
+      border: 3px solid #2563eb;
+    }
+
+    .game-info {
+      text-align: center;
+    }
+
+    .instructions {
+      text-align: center;
+      color: #64748b;
+    }
+
+    @media (max-width: 500px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>💪 My Health Tracker</h1>
+  <p>Track your daily activity and goals</p>
+</header>
+
+<div class="container">
+
+  <!-- GOALS -->
+  <div class="card">
+    <h2>🎯 Daily Goals</h2>
+
+    <label for="stepGoal">Daily Step Goal</label>
+    <input
+      type="number"
+      id="stepGoal"
+      placeholder="Example: 10000"
+      min="1"
+    >
+
+    <label for="calorieGoal">Daily Calories Burned Goal</label>
+    <input
+      type="number"
+      id="calorieGoal"
+      placeholder="Example: 500"
+      min="1"
+    >
+
+    <button class="blue-btn" onclick="saveGoals()">
+      Save Goals
+    </button>
+  </div>
+
+
+  <!-- TODAY'S PROGRESS -->
+  <div class="card">
+    <h2>📊 Today's Progress</h2>
+
+    <div class="goal">
+      <div class="goal-header">
+        <span>🚶 Steps</span>
+        <span id="stepProgressText">0 / 0</span>
+      </div>
+
+      <div class="progress-background">
+        <div class="progress-bar" id="stepProgress"></div>
+      </div>
+
+      <div id="stepComplete"></div>
+    </div>
+
+
+    <div class="goal">
+      <div class="goal-header">
+        <span>🔥 Calories</span>
+        <span id="calorieProgressText">0 / 0</span>
+      </div>
+
+      <div class="progress-background">
+        <div class="progress-bar" id="calorieProgress"></div>
+      </div>
+
+      <div id="calorieComplete"></div>
+    </div>
+  </div>
+
+
+  <!-- ADD ACTIVITY -->
+  <div class="card">
+    <h2>➕ Add Today's Activity</h2>
+
+    <label for="date">Date</label>
+    <input type="date" id="date">
+
+    <label for="steps">Steps</label>
+    <input
+      type="number"
+      id="steps"
+      placeholder="Example: 8000"
+      min="0"
+    >
+
+    <label for="calories">Calories Burned</label>
+    <input
+      type="number"
+      id="calories"
+      placeholder="Example: 400"
+      min="0"
+    >
+
+    <button class="blue-btn" onclick="saveEntry()">
+      Save Today's Activity
+    </button>
+  </div>
+
+
+  <!-- TOTAL STATS -->
+  <div class="card">
+    <h2>📈 Total Stats</h2>
+
+    <div class="stats">
+
+      <div class="stat">
+        <div class="stat-number" id="totalSteps">0</div>
+        <div>Total Steps</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-number" id="totalCalories">0</div>
+        <div>Total Calories Burned</div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- HISTORY -->
+  <div class="card">
+    <h2>📅 Activity History</h2>
+    <div id="history"></div>
+  </div>
+
+
+  <!-- GAME -->
+  <div class="card" id="gameSection">
+
+    <h2>🎮 You Finished Your Entry!</h2>
+
+    <p class="game-info">
+      Take a quick break and play the mini game!
+    </p>
+
+    <p class="instructions">
+      Press <b>SPACE</b> or click/tap the game to jump.
+      Avoid the obstacles!
+    </p>
+
+    <canvas
+      id="gameCanvas"
+      width="600"
+      height="300">
+    </canvas>
+
+    <p class="game-info">
+      Score: <b id="score">0</b>
+      &nbsp; | &nbsp;
+      High Score: <b id="highScore">0</b>
+    </p>
+
+    <div style="text-align:center;">
+      <button
+        class="green-btn"
+        onclick="startGame()">
+        ▶ Start Game
+      </button>
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+  // =============================
+  // HEALTH TRACKER
+  // =============================
+
+  let entries =
+    JSON.parse(localStorage.getItem("healthEntries")) || [];
+
+
+  // =============================
+  // GOALS
+  // =============================
+
+  let goals =
+    JSON.parse(localStorage.getItem("healthGoals")) || {
+      steps: 10000,
+      calories: 500
+    };
+
+
+  document.getElementById("stepGoal").value =
+    goals.steps;
+
+  document.getElementById("calorieGoal").value =
+    goals.calories;
+
+
+  function saveGoals() {
+
+    const steps =
+      Number(document.getElementById("stepGoal").value);
+
+    const calories =
+      Number(document.getElementById("calorieGoal").value);
+
+
+    if (steps <= 0 || calories <= 0) {
+      alert("Please enter goals greater than 0.");
+      return;
+    }
+
+
+    goals = {
+      steps: steps,
+      calories: calories
+    };
+
+
+    localStorage.setItem(
+      "healthGoals",
+      JSON.stringify(goals)
+    );
+
+
+    updateGoalProgress();
+
+    alert("🎯 Your goals have been saved!");
+  }
+
+
+  // =============================
+  // SAVE ACTIVITY
+  // =============================
+
+  function saveEntry() {
+
+    const date =
+      document.getElementById("date").value;
+
+    const steps =
+      Number(document.getElementById("steps").value);
+
+    const calories =
+      Number(document.getElementById("calories").value);
+
+
+    if (!date) {
+      alert("Please select a date.");
+      return;
+    }
+
+
+    if (steps < 0 || calories < 0) {
+      alert("Please enter valid numbers.");
+      return;
+    }
+
+
+    const entry = {
+      id: Date.now(),
+      date: date,
+      steps: steps,
+      calories: calories
+    };
+
+
+    entries.push(entry);
+
+
+    localStorage.setItem(
+      "healthEntries",
+      JSON.stringify(entries)
+    );
+
+
+    document.getElementById("steps").value = "";
+    document.getElementById("calories").value = "";
+
+
+    displayEntries();
+
+    updateGoalProgress();
+
+
+    // Show game
+    document.getElementById("gameSection").style.display =
+      "block";
+
+
+    document.getElementById("gameSection").scrollIntoView({
+      behavior: "smooth"
+    });
+  }
+
+
+  // =============================
+  // DISPLAY HISTORY
+  // =============================
+
+  function displayEntries() {
+
+    const history =
+      document.getElementById("history");
+
+    history.innerHTML = "";
+
+
+    let totalSteps = 0;
+    let totalCalories = 0;
+
+
+    if (entries.length === 0) {
+
+      history.innerHTML =
+        "<p>No activity recorded yet.</p>";
+
+    }
+
+
+    entries
+      .slice()
+      .reverse()
+      .forEach(entry => {
+
+        totalSteps += entry.steps;
+        totalCalories += entry.calories;
+
+
+        const div =
+          document.createElement("div");
+
+
+        div.className = "entry";
+
+
+        div.innerHTML = `
+          <strong>${entry.date}</strong><br>
+          🚶 ${entry.steps.toLocaleString()} steps<br>
+          🔥 ${entry.calories.toLocaleString()} calories
+
+          <br>
+
+          <button
+            class="delete-btn"
+            onclick="deleteEntry(${entry.id})">
+            Delete
+          </button>
+        `;
+
+
+        history.appendChild(div);
+
+      });
+
+
+    document.getElementById("totalSteps").textContent =
+      totalSteps.toLocaleString();
+
+
+    document.getElementById("totalCalories").textContent =
+      totalCalories.toLocaleString();
+  }
+
+
+  // =============================
+  // DELETE
+  // =============================
+
+  function deleteEntry(id) {
+
+    entries =
+      entries.filter(entry => entry.id !== id);
+
+
+    localStorage.setItem(
+      "healthEntries",
+      JSON.stringify(entries)
+    );
+
+
+    displayEntries();
+
+    updateGoalProgress();
+  }
+
+
+  // =============================
+  // GOAL PROGRESS
+  // =============================
+
+  function updateGoalProgress() {
+
+    const today =
+      new Date().toISOString().split("T")[0];
+
+
+    const todayEntries =
+      entries.filter(entry => entry.date === today);
+
+
+    let todaySteps = 0;
+    let todayCalories = 0;
+
+
+    todayEntries.forEach(entry => {
+
+      todaySteps += entry.steps;
+      todayCalories += entry.calories;
+
+    });
+
+
+    // STEP PROGRESS
+
+    const stepPercent =
+      Math.min(
+        (todaySteps / goals.steps) * 100,
+        100
+      );
+
+
+    document.getElementById("stepProgress").style.width =
+      stepPercent + "%";
+
+
+    document.getElementById("stepProgressText").textContent =
+      todaySteps.toLocaleString() +
+      " / " +
+      goals.steps.toLocaleString();
+
+
+    if (todaySteps >= goals.steps) {
+
+      document.getElementById("stepComplete").innerHTML =
+        "<div class='goal-complete'>🎉 Step goal complete!</div>";
+
+    } else {
+
+      document.getElementById("stepComplete").innerHTML =
+        "";
+
+    }
+
+
+    // CALORIE PROGRESS
+
+    const caloriePercent =
+      Math.min(
+        (todayCalories / goals.calories) * 100,
+        100
+      );
+
+
+    document.getElementById("calorieProgress").style.width =
+      caloriePercent + "%";
+
+
+    document.getElementById("calorieProgressText").textContent =
+      todayCalories.toLocaleString() +
+      " / " +
+      goals.calories.toLocaleString();
+
+
+    if (todayCalories >= goals.calories) {
+
+      document.getElementById("calorieComplete").innerHTML =
+        "<div class='goal-complete'>🎉 Calorie goal complete!</div>";
+
+    } else {
+
+      document.getElementById("calorieComplete").innerHTML =
+        "";
+
+    }
+
+  }
+
+
+  // Set today's date
+  document.getElementById("date").value =
+    new Date().toISOString().split("T")[0];
+
+
+  displayEntries();
+
+  updateGoalProgress();
+
+
+  // =============================
+  // MINI GAME
+  // =============================
+
+  const canvas =
+    document.getElementById("gameCanvas");
+
+  const ctx =
+    canvas.getContext("2d");
+
+
+  let gameRunning = false;
+  let gameAnimation;
+
+  let player;
+  let obstacles;
+  let score;
+  let gameSpeed;
+  let obstacleTimer;
+
+
+  let highScore =
+    Number(localStorage.getItem("gameHighScore")) || 0;
+
+
+  document.getElementById("highScore").textContent =
+    highScore;
+
+
+  function startGame() {
+
+    cancelAnimationFrame(gameAnimation);
+
+
+    player = {
+      x: 80,
+      y: 230,
+      width: 30,
+      height: 30,
+      velocity: 0
+    };
+
+
+    obstacles = [];
+
+    score = 0;
+
+    gameSpeed = 4;
+
+    obstacleTimer = 0;
+
+    gameRunning = true;
+
+
+    document.getElementById("score").textContent =
+      "0";
+
+
+    gameLoop();
+  }
+
+
+  function jump() {
+
+    if (!gameRunning) {
+      startGame();
+      return;
+    }
+
+
+    if (player.y >= 230) {
+      player.velocity = -11;
+    }
+
+  }
+
+
+  document.addEventListener(
+    "keydown",
+    function(event) {
+
+      if (event.code === "Space") {
+
+        event.preventDefault();
+
+        jump();
+
+      }
+
+    }
+  );
+
+
+  canvas.addEventListener(
+    "click",
+    jump
+  );
+
+
+  canvas.addEventListener(
+    "touchstart",
+    function(event) {
+
+      event.preventDefault();
+
+      jump();
+
+    }
+  );
+
+
+  function createObstacle() {
+
+    obstacles.push({
+
+      x: canvas.width,
+
+      y: 230,
+
+      width: 25,
+
+      height: 40
+
+    });
+
+  }
+
+
+  function gameLoop() {
+
+    if (!gameRunning) return;
+
+
+    ctx.clearRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+
+    // Sky
+    ctx.fillStyle = "#dbeafe";
+
+    ctx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+
+    // Ground
+    ctx.fillStyle = "#86efac";
+
+    ctx.fillRect(
+      0,
+      260,
+      canvas.width,
+      40
+    );
+
+
+    // Gravity
+    player.velocity += 0.5;
+
+    player.y += player.velocity;
+
+
+    if (player.y > 230) {
+
+      player.y = 230;
+
+      player.velocity = 0;
+
+    }
+
+
+    // Player
+    ctx.fillStyle = "#2563eb";
+
+    ctx.fillRect(
+      player.x,
+      player.y,
+      player.width,
+      player.height
+    );
+
+
+    // Obstacles
+    obstacleTimer++;
+
+
+    if (obstacleTimer > 100) {
+
+      createObstacle();
+
+      obstacleTimer = 0;
+
+    }
+
+
+    obstacles.forEach(obstacle => {
+
+      obstacle.x -= gameSpeed;
+
+
+      ctx.fillStyle = "#ef4444";
+
+      ctx.fillRect(
+        obstacle.x,
+        obstacle.y,
+        obstacle.width,
+        obstacle.height
+      );
+
+    });
+
+
+    // Score
+    obstacles =
+      obstacles.filter(obstacle => {
+
+        if (
+          obstacle.x + obstacle.width < 0
+        ) {
+
+          score++;
+
+          document.getElementById("score").textContent =
+            score;
+
+          return false;
+
+        }
+
+        return true;
+
+      });
+
+
+    // Collision
+    for (let obstacle of obstacles) {
+
+      if (
+        player.x <
+          obstacle.x + obstacle.width &&
+
+        player.x + player.width >
+          obstacle.x &&
+
+        player.y <
+          obstacle.y + obstacle.height &&
+
+        player.y + player.height >
+          obstacle.y
+      ) {
+
+        endGame();
+
+        return;
+
+      }
+
+    }
+
+
+    gameSpeed += 0.001;
+
+
+    gameAnimation =
+      requestAnimationFrame(gameLoop);
+
+  }
+
+
+  function endGame() {
+
+    gameRunning = false;
+
+    cancelAnimationFrame(gameAnimation);
+
+
+    if (score > highScore) {
+
+      highScore = score;
+
+
+      localStorage.setItem(
+        "gameHighScore",
+        highScore
+      );
+
+
+      document.getElementById("highScore").textContent =
+        highScore;
+
+    }
+
+
+    setTimeout(() => {
+
+      alert(
+        "Game Over! Your score was " +
+        score +
+        "!"
+      );
+
+    }, 100);
+
+  }
+
+</script>
+
+</body>
+</html>
